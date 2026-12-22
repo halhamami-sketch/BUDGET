@@ -1,0 +1,435 @@
+
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ضبط مصروف البيت (دورة يوم 20)</title>
+<style>
+:root {
+--bg: #f4f6f9;
+--card: #ffffff;
+--text: #1e293b;
+--muted: #64748b;
+--border: #e2e8f0;
+--primary: #1e3a8a;
+--accent: #2563eb;
+--income: #16a34a;
+--expense: #dc2626;
+--radius: 12px;
+}
+* { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); line-height: 1.5; }
+.container { max-width: 760px; margin: 0 auto; }
+header { text-align: center; margin-bottom: 18px; }
+header h1 { margin: 0 0 4px; font-size: 1.5rem; color: var(--primary); }
+header p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+@media (min-width: 600px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+.stat-card { background: var(--card); padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); text-align: center; }
+.stat-card .label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+.stat-card .value { font-size: 1.15rem; font-weight: 700; }
+.income-val { color: var(--income); }
+.expense-val { color: var(--expense); }
+.primary-val { color: var(--accent); }
+.card { background: var(--card); padding: 16px; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 16px; }
+.card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--primary); }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.full { grid-column: 1 / -1; }
+label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+input, select, button { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.95rem; outline: none; }
+button { background: var(--income); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); width: auto; padding: 7px 12px; font-size: 0.82rem; }
+.btn-danger { background: #fee2e2; color: var(--expense); border: 1px solid #fecaca; width: auto; padding: 7px 12px; font-size: 0.82rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; font-size: 0.8rem; background: #f8fafc; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.78rem; font-weight: 600; }
+.badge-income { background: #dcfce7; color: var(--income); }
+.badge-expense { background: #fee2e2; color: var(--expense); }
+.del-btn { background: transparent; color: var(--expense); border: none; padding: 4px 8px; width: auto; cursor: pointer; font-size: 0.85rem; }
+.empty { text-align: center; color: var(--muted); padding: 20px 0; font-size: 0.9rem; }
+.cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 600px) { .cat-grid { grid-template-columns: repeat(4, 1fr); } }
+.cat-item { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+.cat-item .cname { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+.cat-item .cval { font-size: 1rem; font-weight: 700; color: var(--text); }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>ضبط مصروف البيت</h1>
+<p id="cycleLabel"></p>
+</header>
+
+<div class="grid">
+<div class="stat-card"><div class="label">إجمالي الدخل (الدورة)</div><div class="value income-val" id="totalIncome">0</div></div>
+<div class="stat-card"><div class="label">إجمالي المصروف (الدورة)</div><div class="value expense-val" id="totalExpense">0</div></div>
+<div class="stat-card"><div class="label">الرصيد المتبقي</div><div class="value primary-val" id="balance">0</div></div>
+<div class="stat-card"><div class="label">وسطي المصروف اليومي</div><div class="value" id="avgExpense">0</div></div>
+<div class="stat-card"><div class="label">المسموح صرفه يومياً</div><div class="value income-val" id="dailyAllowed">0</div></div>
+<div class="stat-card"><div class="label">الأيام المتبقية في الدورة</div><div class="value" id="daysLeft">0</div></div>
+</div>
+
+<div class="card">
+<h2>إعدادات دورة الراتب</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+  <div>
+    <label for="cycleStartDay">تبدأ الدورة يوم</label>
+    <select id="cycleStartDay"></select>
+  </div>
+  <div>
+    <label for="cycleEndDay">تنتهي الدورة يوم</label>
+    <select id="cycleEndDay"></select>
+  </div>
+</div>
+<div style="margin-top:10px;">
+  <button type="button" id="saveCycleSettings">حفظ إعدادات الدورة</button>
+  <p id="cycleSettingsMessage" style="margin:8px 0 0;color:#16a34a;font-size:.85rem;"></p>
+</div>
+</div>
+
+<div class="card">
+<h2>إضافة عملية جديدة</h2>
+<form id="txForm">
+<div>
+<label for="type">النوع</label>
+<select id="type" required>
+<option value="expense">مصروف</option>
+<option value="income">دخل / وارد</option>
+</select>
+</div>
+<div>
+<label for="category">التصنيف</label>
+<select id="category" required>
+<option value="طعام ومونة">طعام ومونة</option>
+<option value="فواتير وطاقة">فواتير وطاقة</option>
+<option value="مواصلات">مواصلات</option>
+<option value="نثريات">نثريات</option>
+<option value="راتب/وارد">راتب/وارد</option>
+</select>
+</div>
+<div><label for="date">التاريخ</label><input type="date" id="date" required /></div>
+<div><label for="amount">المبلغ</label><input type="number" id="amount" step="any" min="0.01" placeholder="0" required /></div>
+<div class="full"><label for="note">البيان / التفاصيل</label><input type="text" id="note" placeholder="مثال: خضار، راتب، كهرباء" /></div>
+<div class="full"><button type="submit">➕ ترحيل العملية إلى السجل اليومي</button></div>
+</form>
+</div>
+
+<div class="card">
+<h2>توزيع المصاريف حسب التصنيف</h2>
+<div class="cat-grid" id="catSummary"></div>
+</div>
+
+<div class="card">
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+<h2 style="margin:0;">السجل اليومي</h2>
+<div class="actions">
+<select id="cycleSelect" style="width:auto; padding:6px 10px; font-size:0.85rem;"></select>
+<button type="button" class="btn-secondary" id="exportBtn">تصدير CSV</button>
+<button type="button" class="btn-danger" id="clearCycleBtn">مسح الدورة</button>
+</div>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>التاريخ</th><th>النوع</th><th>التصنيف</th><th>البيان</th><th>المبلغ</th><th></th></tr></thead>
+<tbody id="txList"></tbody>
+</table>
+</div>
+<div id="emptyMsg" class="empty" style="display:none;">لا توجد عمليات مسجلة في هذه الدورة.</div>
+</div>
+</div>
+
+<script>
+"use strict";
+const DEFAULT_START_DAY = 20;
+const DEFAULT_END_DAY = 19;
+const STORAGE_KEY = "home_budget_cycle20_chrome_v1";
+const CYCLE_SETTINGS_KEY = "home_budget_cycle_settings_v1";
+const EXPENSE_CATS = ["طعام ومونة", "فواتير وطاقة", "مواصلات", "نثريات"];
+
+const form = document.getElementById("txForm");
+const typeEl = document.getElementById("type");
+const catEl = document.getElementById("category");
+const dateEl = document.getElementById("date");
+const amountEl = document.getElementById("amount");
+const noteEl = document.getElementById("note");
+const cycleSelectEl = document.getElementById("cycleSelect");
+const txListEl = document.getElementById("txList");
+const emptyMsgEl = document.getElementById("emptyMsg");
+const catSummaryEl = document.getElementById("catSummary");
+const cycleStartEl = document.getElementById("cycleStartDay");
+const cycleEndEl = document.getElementById("cycleEndDay");
+const cycleSettingsMessageEl = document.getElementById("cycleSettingsMessage");
+
+function loadCycleSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CYCLE_SETTINGS_KEY) || "{}");
+    const startDay = Number(saved.startDay);
+    const endDay = Number(saved.endDay);
+    return {
+      startDay: Number.isInteger(startDay) && startDay >= 1 && startDay <= 31 ? startDay : DEFAULT_START_DAY,
+      endDay: Number.isInteger(endDay) && endDay >= 1 && endDay <= 31 ? endDay : DEFAULT_END_DAY
+    };
+  } catch {
+    return { startDay: DEFAULT_START_DAY, endDay: DEFAULT_END_DAY };
+  }
+}
+let cycleSettings = loadCycleSettings();
+
+function fillDayOptions(select, selectedDay) {
+  select.innerHTML = "";
+  for (let day = 1; day <= 31; day++) {
+    const option = document.createElement("option");
+    option.value = String(day);
+    option.textContent = `يوم ${day}`;
+    select.appendChild(option);
+  }
+  select.value = String(selectedDay);
+}
+fillDayOptions(cycleStartEl, cycleSettings.startDay);
+fillDayOptions(cycleEndEl, cycleSettings.endDay);
+
+document.getElementById("saveCycleSettings").addEventListener("click", () => {
+  const startDay = Number(cycleStartEl.value);
+  const endDay = Number(cycleEndEl.value);
+  if (!Number.isInteger(startDay) || !Number.isInteger(endDay)) {
+    alert("يرجى اختيار يوم بداية ونهاية صحيحين.");
+    return;
+  }
+  cycleSettings = { startDay, endDay };
+  try {
+    localStorage.setItem(CYCLE_SETTINGS_KEY, JSON.stringify(cycleSettings));
+    cycleSettingsMessageEl.textContent = `تم حفظ الدورة: من يوم ${startDay} إلى يوم ${endDay}.`;
+    render(getCycleBoundsForDate(today).key);
+  } catch (error) {
+    alert("تعذر حفظ إعدادات الدورة على هذا الجهاز.");
+  }
+});
+
+
+const pad = n => String(n).padStart(2, "0");
+const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+function parseLocalDate(value) {
+  const [y, m, d] = value.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+function getCycleBoundsForDate(date) {
+  const startDay = cycleSettings.startDay;
+  const endDay = cycleSettings.endDay;
+  const year = date.getFullYear(), month = date.getMonth(), day = date.getDate();
+
+  function clampedDate(y, m, requestedDay) {
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, Math.min(requestedDay, lastDay));
+  }
+
+  // نحدد بداية الدورة في الشهر الحالي، مع مراعاة الأشهر القصيرة.
+  let start = clampedDate(year, month, startDay);
+  if (date < start) start = clampedDate(year, month - 1, startDay);
+
+  const startYear = start.getFullYear();
+  const startMonth = start.getMonth();
+  let endYear = startYear, endMonth = startMonth;
+  if (endDay < startDay) {
+    endMonth++;
+    if (endMonth > 11) { endMonth = 0; endYear++; }
+  }
+  const end = clampedDate(endYear, endMonth, endDay);
+  const key = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
+  return { start, end, key };
+}
+const now = new Date();
+const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+dateEl.value = toISO(today);
+
+typeEl.addEventListener("change", () => {
+  if (typeEl.value === "income") catEl.value = "راتب/وارد";
+  else if (catEl.value === "راتب/وارد") catEl.value = "طعام ومونة";
+});
+
+function loadData() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed.filter(x => x && x.date && Number.isFinite(Number(x.amount))) : [];
+  } catch (err) {
+    console.error("تعذر قراءة البيانات المحفوظة:", err);
+    return [];
+  }
+}
+function saveData(data) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
+  } catch (err) {
+    alert("تعذر حفظ العملية. تحقق من مساحة التخزين أو إعدادات المتصفح.");
+    console.error(err);
+    return false;
+  }
+}
+function formatNum(n) {
+  return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+}
+
+function populateCycles(activeKey) {
+  const data = loadData();
+  const keys = new Set([getCycleBoundsForDate(today).key]);
+  data.forEach(item => {
+    const dt = parseLocalDate(item.date);
+    if (!Number.isNaN(dt.getTime())) keys.add(getCycleBoundsForDate(dt).key);
+  });
+  const sorted = Array.from(keys).sort().reverse();
+  cycleSelectEl.innerHTML = "";
+  sorted.forEach(key => {
+    const [y, m, d] = key.split("-").map(Number);
+    const start = new Date(y, m - 1, d);
+    const end = getCycleBoundsForDate(start).end;
+    const option = document.createElement("option");
+    option.value = key;
+    option.textContent = `دورة ${toISO(start)} إلى ${toISO(end)}`;
+    cycleSelectEl.appendChild(option);
+  });
+  cycleSelectEl.value = sorted.includes(activeKey) ? activeKey : sorted[0];
+}
+
+function render(selectedKey) {
+  populateCycles(selectedKey);
+  const key = cycleSelectEl.value;
+  const [y, m, d] = key.split("-").map(Number);
+  const start = new Date(y, m - 1, d);
+  const end = getCycleBoundsForDate(start).end;
+  document.getElementById("cycleLabel").textContent =
+    `دورة الراتب: من ${toISO(start)} إلى ${toISO(end)}`;
+
+  const cycleData = loadData().filter(item => getCycleBoundsForDate(parseLocalDate(item.date)).key === key)
+    .sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id));
+
+  let totalIncome = 0, totalExpense = 0;
+  const catTotals = Object.fromEntries(EXPENSE_CATS.map(c => [c, 0]));
+  cycleData.forEach(item => {
+    const amount = Number(item.amount) || 0;
+    if (item.type === "income") totalIncome += amount;
+    else {
+      totalExpense += amount;
+      const category = item.category || "نثريات";
+      catTotals[category] = (catTotals[category] || 0) + amount;
+    }
+  });
+
+  const balance = totalIncome - totalExpense;
+  const totalCycleDays = Math.round((end - start) / 86400000) + 1;
+  let daysPassed, daysLeft;
+  if (today < start) { daysPassed = 1; daysLeft = totalCycleDays; }
+  else if (today > end) { daysPassed = totalCycleDays; daysLeft = 0; }
+  else {
+    daysPassed = Math.floor((today - start) / 86400000) + 1;
+    daysLeft = Math.floor((end - today) / 86400000) + 1;
+  }
+
+  document.getElementById("totalIncome").textContent = formatNum(totalIncome);
+  document.getElementById("totalExpense").textContent = formatNum(totalExpense);
+  document.getElementById("balance").textContent = formatNum(balance);
+  document.getElementById("avgExpense").textContent = formatNum(totalExpense / daysPassed);
+  document.getElementById("dailyAllowed").textContent = formatNum(daysLeft > 0 ? Math.max(0, balance) / daysLeft : 0);
+  document.getElementById("daysLeft").textContent = daysLeft;
+
+  catSummaryEl.innerHTML = "";
+  EXPENSE_CATS.forEach(category => {
+    const div = document.createElement("div");
+    div.className = "cat-item";
+    div.innerHTML = `<div class="cname">${escapeHtml(category)}</div><div class="cval">${formatNum(catTotals[category])}</div>`;
+    catSummaryEl.appendChild(div);
+  });
+
+  txListEl.innerHTML = "";
+  emptyMsgEl.style.display = cycleData.length ? "none" : "block";
+  cycleData.forEach(item => {
+    const tr = document.createElement("tr");
+    const isIncome = item.type === "income";
+    tr.innerHTML = `
+      <td>${escapeHtml(item.date)}</td>
+      <td><span class="badge ${isIncome ? "badge-income" : "badge-expense"}">${isIncome ? "دخل" : "مصروف"}</span></td>
+      <td>${escapeHtml(item.category || "-")}</td>
+      <td>${escapeHtml(item.note || "-")}</td>
+      <td class="${isIncome ? "income-val" : "expense-val"}" style="font-weight:600;">${formatNum(item.amount)}</td>
+      <td><button type="button" class="del-btn" data-id="${Number(item.id)}" title="حذف">✕</button></td>`;
+    txListEl.appendChild(tr);
+  });
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  if (!form.reportValidity()) return;
+  const amount = Number(amountEl.value);
+  const date = dateEl.value;
+  if (!Number.isFinite(amount) || amount <= 0 || !date) {
+    alert("يرجى إدخال تاريخ ومبلغ صحيحين.");
+    return;
+  }
+  const data = loadData();
+  data.push({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    type: typeEl.value,
+    category: catEl.value,
+    date,
+    amount,
+    note: noteEl.value.trim()
+  });
+  if (!saveData(data)) return;
+  const newKey = getCycleBoundsForDate(parseLocalDate(date)).key;
+  amountEl.value = "";
+  noteEl.value = "";
+  render(newKey);
+});
+
+txListEl.addEventListener("click", event => {
+  const button = event.target.closest("button[data-id]");
+  if (!button) return;
+  const id = Number(button.dataset.id);
+  if (!confirm("هل تريد حذف هذه العملية؟")) return;
+  if (saveData(loadData().filter(item => Number(item.id) !== id))) render(cycleSelectEl.value);
+});
+
+cycleSelectEl.addEventListener("change", () => render(cycleSelectEl.value));
+
+document.getElementById("clearCycleBtn").addEventListener("click", () => {
+  const key = cycleSelectEl.value;
+  if (!confirm("هل أنت متأكد من مسح جميع بيانات هذه الدورة؟")) return;
+  const remaining = loadData().filter(item => getCycleBoundsForDate(parseLocalDate(item.date)).key !== key);
+  if (saveData(remaining)) render(key);
+});
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const key = cycleSelectEl.value;
+  const rows = loadData().filter(item => getCycleBoundsForDate(parseLocalDate(item.date)).key === key);
+  if (!rows.length) { alert("لا توجد بيانات لتصديرها في هذه الدورة."); return; }
+  const csvRows = [["التاريخ", "النوع", "التصنيف", "البيان", "المبلغ"].join(",")];
+  rows.forEach(item => {
+    const note = `"${String(item.note || "").replace(/"/g, '""')}"`;
+    csvRows.push([item.date, item.type === "income" ? "دخل" : "مصروف", `"${String(item.category || "").replace(/"/g, '""')}"`, note, item.amount].join(","));
+  });
+  const blob = new Blob(["\uFEFF" + csvRows.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `budget_cycle_${key}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+render(getCycleBoundsForDate(today).key);
+</script>
+</body>
+</html>
